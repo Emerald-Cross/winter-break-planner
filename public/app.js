@@ -1,13 +1,10 @@
 import {dates,bestOverlap} from './dates.js';
+import {api} from './api.js';
 const $ = s => document.querySelector(s);
 const form=$('#planner');
 let state, selected = new Set(), dirty=false, saved=false;
 const questionLabels={activities:'What to do',places:'Where to go?',contributions:'What can you PITCH IN'};
 const escape = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path,body) {
-  const response=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
-  const value=await response.json(); if(!response.ok) throw Error(value.error || 'Please try again');return value;
-}
 function renderOptions() {
   for(const category of Object.keys(state.options)) {
     const container=$('#'+category+'-options');
@@ -70,18 +67,21 @@ form.addEventListener('submit',async event=>{
   finally{button.disabled=false;}
 });
 let refreshing=false, refreshAgain=false;
-async function refresh(){if(refreshing){refreshAgain=true;return;}refreshing=true;try{state=await api('state');renderOptions();renderCalendar();$('#connection').textContent='● Live with the group';}finally{refreshing=false;if(refreshAgain){refreshAgain=false;refresh().catch(()=>{});}}}
+async function refresh(){if(refreshing){refreshAgain=true;return;}refreshing=true;try{state=await api('state');renderOptions();renderCalendar();$('#connection').textContent='● Up to date with the group';}finally{refreshing=false;if(refreshAgain){refreshAgain=false;refresh().catch(()=>{});}}}
 async function init(){
   try{
     const [publicState,mine]=await Promise.all([api('state'),api('me')]);state=publicState;renderOptions();
     if(mine.response){saved=true;const r=mine.response;for(const key of ['firstName','lastName','phone','invite'])form.elements[key].value=r[key];for(const key of ['groupChat','chat',...Object.keys(questionLabels)])for(const input of document.getElementsByName(key))input.checked=Array.isArray(r[key])?r[key].includes(input.value):r[key]===input.value;selected=new Set(r.dates);$('#save').textContent='Update my response ↗';}
     renderCalendar();form.hidden=false;$('#loading').hidden=true;
-    const stream=new EventSource('/api/events');
-    stream.addEventListener('update',()=>refresh().catch(()=>{$('#connection').textContent='Reconnecting…';}));
-    stream.onerror=()=>{$('#connection').textContent='Reconnecting… your selections are kept';};
+    const sync = () => refresh().catch(() => {
+      $('#connection').textContent='Connection interrupted — retrying…';
+    });
+    // Apps Script supports requests, rather than persistent event streams.
+    // Keep hidden tabs quiet to reduce Apps Script executions.
+    setInterval(() => { if (!document.hidden) sync(); }, 15000);
     window.addEventListener('online',()=>refresh().catch(()=>{}));
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(()=>{});});
-  }catch(error){$('#loading').textContent='Could not load the planner. Reload to try again.';$('#connection').textContent='Offline';}
+  }catch(error){$('#loading').textContent=error.message + ' Reload to try again.';$('#connection').textContent='Offline';}
 }
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 init();

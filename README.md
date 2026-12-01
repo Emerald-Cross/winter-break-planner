@@ -1,81 +1,45 @@
 # Winter Break 2026 Trip
 
-A shared winter break planning form for New Mexico, following the original Google Form’s question wording, answer options, and order. The custom availability calendar follows the supplied sketch.
+A static group trip planner with a Google Apps Script backend and private Google Sheets storage. No Node server, Render service, or paid database is needed. Node is used only for local automated checks.
 
-## What works
+## Publish the website
 
-- Sunday December 13, 2026 through Saturday January 9, 2027, in a four-week Sunday-first calendar.
-- Finals December 13–17, Christmas Eve/Day December 24–25, and classes January 6–9 are gray and unavailable.
-- Select any number of remaining days. Each day shows the saved group count; desktop hover reveals respondents’ first names. Names are omitted from the touch interface.
-- The best three consecutive eligible days are calculated from respondents available on **all three days**. Ties favor the earlier dates.
-- Every Other field has an **Add suggestion** button. Suggestions are stored immediately, appear for everyone connected, and become ordinary selectable options. Case-insensitive duplicates are combined. A suggestion does not submit a response.
-- Group-chat platform remains single choice; activities, places, and contributions allow multiple choices.
-- Save a response and return in the same browser to edit it. Updating replaces that response rather than adding another person.
-- Live synchronization uses Server-Sent Events, including reconnect and initial resynchronization.
-- Public data includes first names, availability, and aggregate option counts. Last names, phone numbers, invite notes, and individual non-calendar answers are not returned by the public API.
+In GitHub **Settings → Pages → Build and deployment**, choose **GitHub Actions**. The `Publish planner` workflow publishes `public/` when `main` changes; use its **Run workflow** button after enabling Pages if necessary.
 
-## Run locally
+The site URL is https://emerald-cross.github.io/winter-break-planner/ . Any static host can also serve `public/` over HTTPS without a build step.
 
-Requires **Node.js 24 recommended** (minimum 22.13 for built-in SQLite). No third-party runtime dependencies or API keys.
+## Google Apps Script backend
 
-```sh
-npm ci
-npm start
-```
+The deployed endpoint is configured in `public/api.js`. Its source is in `apps-script/Code.gs`.
 
-Open <http://localhost:3000>. Test with `npm test`.
+For a new deployment:
 
-Optional environment variables:
+1. Create a Google Sheet and open **Extensions → Apps Script**.
+2. Paste `apps-script/Code.gs`, save, and run `setup()` once. Authorize spreadsheet access.
+3. Deploy a **Web app**, executing as **Me**, with access for **Anyone**. Organizational policies may restrict this option.
+4. Put the deployment's `/exec` URL in `public/api.js`.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `3000` | HTTP listening port |
-| `DATA_DIR` | `./data` next to server.js | Directory for SQLite database, including WAL files |
-| `NODE_ENV` | unset | Set to `production` behind HTTPS to enable Secure cookies |
+Keep the spreadsheet private. `setup()` creates the Responses and Suggestions tabs and can be rerun without deleting data. User text is stored as JSON to prevent spreadsheet formulas. Contact details and individual responses are in the private Responses tab; the public state contains only first names, dates, aggregate counts, and shared options.
 
-Use one running server instance and a persistent writable data directory. SQLite commits are transactional and survive process restarts. Back up the data directory using a SQLite-aware backup or with the service stopped. Do not place it in the public folder or commit it to git.
+After editing Apps Script, update the deployment through **Deploy → Manage deployments → Edit → New version** to retain its URL. Merely saving the editor does not update the deployed version.
 
-## Deploy from GitHub
+## Planner behavior
 
-This app needs a Node backend; GitHub Pages alone cannot host its shared data.
+- Four-week Sunday-first calendar: December 13, 2026–January 9, 2027.
+- Finals December 13–17, Christmas December 24–25, and classes January 6–9 are unavailable.
+- Desktop hover reveals first names. Mobile omits the name tooltip.
+- The best three-day overlap counts people available on all three consecutive eligible days; ties favor the earliest dates.
+- Add suggestion saves immediately, deduplicates case-insensitively, and selects that option for the author. Saving the response records their vote.
+- Other visible browsers fetch updates every 15 seconds; hidden tabs pause polling and refresh when opened again. Apps Script response time adds to that delay.
+- Saving again in the same browser updates that person's existing response.
+- An unguessable token in localStorage identifies each browser; only its hash is stored in the Sheet. Clearing storage or switching browsers creates a new identity. Do not share the token.
 
-### Render
+The frontend makes credential-free requests and sends POST JSON as `text/plain` to avoid CORS preflight. It follows Apps Script's ContentService redirects and checks the JSON `ok` field, including when HTTP status is 200. No success is reported from an opaque `no-cors` response.
 
-The included `render.yaml` is a Blueprint for one Node web service with a 1 GB persistent disk. Its `starter` service and disk are **paid resources**; review the current Render pricing before deploying. This repository does not provision anything automatically.
+This replaces the earlier SQLite backend. Existing SQLite responses are not migrated automatically. The Google Form is a content reference; this site does not submit to Google Forms.
 
-1. Create a Render Blueprint from the repository and review its proposed service and disk.
-2. The Blueprint sets Node 24, `npm ci`, `npm start`, `NODE_ENV=production`, `DATA_DIR=/var/data/winter-break`, and `/health` for health checks.
-3. Deploy and share the resulting HTTPS service URL. Check two browsers to confirm live suggestions and responses.
+## Local development
 
-For a temporary free service, omit the disk and set a writable `DATA_DIR` such as `/tmp/winter-break`. Responses and suggestions can disappear on redeployment, restart, or instance replacement; use persistent storage for the actual poll.
+Serve `public/` with any static server, for example `python3 -m http.server 8000 --directory public`. This contacts the configured Google backend.
 
-### Docker or another Node host
-
-```sh
-docker build -t winter-break-planner .
-docker run --rm -p 3000:3000 -e NODE_ENV=development -v winter-break-data:/app/data winter-break-planner
-```
-
-The example uses development cookie settings for local HTTP. In production, set `NODE_ENV=production`, use HTTPS via a reverse proxy, and forward SSE without buffering. Run a single instance with the persistent volume mounted at `DATA_DIR`.
-
-## Organizer access and editing
-
-Contact details are available to the server owner through the database, not a public admin screen. On the data-owning host:
-
-```sh
-node scripts/export-responses.js > responses.json
-```
-
-Set `DATA_DIR` first if different from the default. The export contains private contact details; keep it out of source control.
-
-The app uses an unguessable HttpOnly browser cookie to recognize a response. Clearing cookies, switching browser/device, or using private browsing creates a new response identity. There is no email, password, or cross-device recovery flow. Do not share browser cookies. The app is intended for a small trusted group; a public deployment can receive unsolicited suggestions and submissions.
-
-## Project layout
-
-- `server.js`: HTTP routes, SQLite persistence, validation, private responses, SSE.
-- `options.json`: exact starting answer labels from the inspiration form.
-- `public/`: responsive form, calendar, original winter illustration.
-- `test/server.test.js`: calendar exclusions, true overlap, API validation, privacy, session isolation, live updates, deduplication, and restart persistence.
-- `.github/workflows/test.yml`: Node 24 CI on pushes and pull requests.
-
-The Google Form is used as a design/content reference; this app saves its own responses and does not submit to or import from Google Forms.
+Run `npm test` with Node 24 for API adapter, calendar, and mocked Apps Script storage checks. These do not write to the deployed spreadsheet. Google deployment permissions and browser CORS behavior still require a live browser check.
