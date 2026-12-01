@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: winter-break-planner
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24
+      - key: DATA_DIR
+        value: /var/data/winter-break
+    disk:
+      name: planner-data
+      mountPath: /var/data
+      sizeGB: 1

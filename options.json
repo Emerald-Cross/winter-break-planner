@@ -1,0 +1,42 @@
+{
+  "chat": [
+    "WhatsApp",
+    "GroupMe",
+    "Instagram",
+    "Text"
+  ],
+  "activities": [
+    "Car camping",
+    "backpacking",
+    "sledding / skiing / boarding",
+    "Target shooting",
+    "Airsoft war",
+    "trail biking",
+    "fishing",
+    "peak bagging"
+  ],
+  "places": [
+    "Blue hole",
+    "hot springs",
+    "hoodoos / tent rocks",
+    "white sands",
+    "valles caldera",
+    "baldy"
+  ],
+  "contributions": [
+    "Grill / griddle / gas",
+    "Firewood / pallets",
+    "Vehicle",
+    "Food",
+    "Airsoft guns / bb's",
+    "Ammunition",
+    "Binary / exploding targets",
+    "Extra bike",
+    "Snow sport equipment",
+    "Land / a cabin",
+    "Power station or generator",
+    "Projector",
+    "Camping stuff",
+    "Fishing stuff"
+  ]
+}
