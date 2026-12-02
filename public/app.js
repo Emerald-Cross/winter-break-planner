@@ -22,17 +22,23 @@ function renderOptions() {
     }
   }
 }
-function renderCalendar() {
-  const focused=document.activeElement?.dataset.date;
-  const best=bestOverlap(state.people);
-  $('#days').innerHTML=dates.map(d=>{
-    const people=state.people.filter(p=>p.dates.includes(d.iso)); const tentative=state.people.filter(p=>(p.maybeDates||[]).includes(d.iso)); const mode=selected.has(d.iso)?"available":maybe.has(d.iso)?"maybe":people.length?"available":tentative.length?"maybe":"";
-    const fullDate=new Date(d.iso+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
-    return `<button type="button" class="day ${d.blocked?'blocked':''} ${mode} ${selected.has(d.iso)||maybe.has(d.iso)?'local':''}" style="--weight:${Math.min(4,1.5+0.4*people.length)}px" data-date="${d.iso}" ${d.blocked?'disabled':''} aria-pressed="${selected.has(d.iso)}" aria-label="${fullDate}${d.blocked?', '+d.blocked:', '+people.length+' available, '+tentative.length+' maybe'}"><span class="day-top"><span><span class="month">${d.month}</span> ${d.day}</span>${selected.has(d.iso)?'<span aria-hidden="true">✓</span>':''}</span>${d.blocked?`<span class="blocked-label">${d.blocked}</span>`:`<span class="people" aria-hidden="true">♙ ${people.length}</span>${people.length||tentative.length?`<span class="tooltip" aria-hidden="true">${people.map(p=>escape(p.firstName)).concat(tentative.map(p=>escape(p.firstName)+" (Maybe)")).join(", ")}</span>`:""}`}</button>`;
-  }).join('');
-  if(focused) $(`[data-date="${focused}"]`)?.focus({preventScroll:true});
-  $('#response-count').textContent=`${state.total} ${state.total===1?'response':'responses'}`;
-  $('#best-overlap').textContent=best?`Best 3-day overlap: ${best.dates.map(iso=>{const d=dates.find(d=>d.iso===iso);return d.month+' '+d.day;}).join(' · ')} — ${best.count} ${best.count===1?'person':'people'} free all three days.`:'The best 3-day overlap will appear as responses come in.';
+function renderCalendar(){
+ const focused=document.activeElement?.dataset.date;
+ const best=bestOverlap(state.people);
+ const peak=Math.max(1,...dates.filter(d=>!d.blocked).map(d=>state.people.filter(p=>p.dates.includes(d.iso)||(p.maybeDates||[]).includes(d.iso)).length));
+ $('#days').innerHTML=dates.map(d=>{
+ const yes=state.people.filter(p=>p.dates.includes(d.iso));
+ const no=state.people.filter(p=>!p.dates.includes(d.iso)&&(p.maybeDates||[]).includes(d.iso));
+ const total=yes.length+no.length;
+ const local=selected.has(d.iso)||maybe.has(d.iso);
+ const weight=1+4*total/peak;
+ const bar=total?'<span class="attendance-bar" aria-hidden="true" style="--weight:'+weight+'px">'+(yes.length?'<i style="width:'+100*yes.length/total+'%"></i>':'')+(no.length?'<i class="maybe-segment" style="width:'+100*no.length/total+'%"></i>':'')+'</span>':'';
+ const tip=total?'<span class="tooltip" aria-hidden="true">'+(yes.length?'Available: '+yes.map(p=>escape(p.firstName)).join(', '):'')+(yes.length&&no.length?'<br>':'')+(no.length?'Maybe: '+no.map(p=>escape(p.firstName)).join(', '):'')+'</span>':'';
+ return '<button type="button" class="day '+(d.blocked?'blocked':'')+' '+(local?'local':'')+'" data-date="'+d.iso+'" '+(d.blocked?'disabled':'')+' aria-pressed="'+local+'" aria-label="'+d.iso+', '+yes.length+' available, '+no.length+' maybe"><span class="day-top"><span><span class="month">'+d.month+'</span> '+d.day+'</span>'+(selected.has(d.iso)?'✓':maybe.has(d.iso)?'?':'')+'</span>'+(d.blocked?'<span class="blocked-label">'+d.blocked+'</span>':bar+tip)+'</button>';
+ }).join('');
+ if(focused) document.querySelector('[data-date="'+focused+'"]')?.focus({preventScroll:true});
+ $('#response-count').textContent=state.total+' responses';
+ $('#best-overlap').textContent=best?'Best 3-day overlap: '+best.count:'';
 }
 function markDirty(){dirty=true;$('#save-status').textContent='';$('#save').disabled=!form.elements.firstName.value.trim();}
 for(const [index,[key,label]] of Object.entries(Object.entries(questionLabels))) {
