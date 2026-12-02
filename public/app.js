@@ -34,7 +34,7 @@ function renderCalendar(){
  const weight=1+4*total/peak;
  const bar=total?'<span class="attendance-bar" aria-hidden="true" style="--weight:'+weight+'px">'+(yes.length?'<i style="width:'+100*yes.length/total+'%"></i>':'')+(no.length?'<i class="maybe-segment" style="width:'+100*no.length/total+'%"></i>':'')+'</span>':'';
  const tip=total?'<span class="tooltip" aria-hidden="true">'+(yes.length?'Available: '+yes.map(p=>escape(p.firstName)).join(', '):'')+(yes.length&&no.length?'<br>':'')+(no.length?'Maybe: '+no.map(p=>escape(p.firstName)).join(', '):'')+'</span>':'';
- return '<button type="button" class="day '+(d.blocked?'blocked':'')+' '+(local?'local':'')+'" data-date="'+d.iso+'" '+(d.blocked?'disabled':'')+' aria-pressed="'+local+'" aria-label="'+d.iso+', '+yes.length+' available, '+no.length+' maybe"><span class="day-top"><span><span class="month">'+d.month+'</span> '+d.day+'</span>'+(selected.has(d.iso)?'✓':maybe.has(d.iso)?'?':'')+'</span>'+(d.blocked?'<span class="blocked-label">'+d.blocked+'</span>':bar+tip)+'</button>';
+ return '<button type="button" class="day '+(d.blocked?'blocked':'')+' '+(selected.has(d.iso)?'local local-available':maybe.has(d.iso)?'local local-maybe':'')+'" data-date="'+d.iso+'" '+(d.blocked?'disabled':'')+' aria-pressed="'+local+'" aria-label="'+d.iso+', '+yes.length+' available, '+no.length+' maybe"><span class="day-top"><span><span class="month">'+d.month+'</span> '+d.day+'</span>'+' '+'</span>'+(d.blocked?'<span class="blocked-label">'+d.blocked+'</span>':bar+tip)+'</button>';
  }).join('');
  if(focused) document.querySelector('[data-date="'+focused+'"]')?.focus({preventScroll:true});
  $('#response-count').textContent=state.total+' responses';
