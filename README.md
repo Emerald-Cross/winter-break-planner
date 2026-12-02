@@ -1,12 +1,12 @@
 # Winter Break 2026 Trip
 
-A static group trip planner with a Google Apps Script backend and private Google Sheets storage. No Node server, Render service, or paid database is needed. Node is used only for local automated checks.
+Google Apps Script hosts the planner and stores responses in the linked Google Sheet.
 
-## Publish the website
+## Publish the Google-hosted planner
 
-In GitHub **Settings → Pages → Build and deployment**, choose **GitHub Actions**. The `Publish planner` workflow publishes `public/` when `main` changes; use its **Run workflow** button after enabling Pages if necessary.
+Open **Extensions → Apps Script** from the planner spreadsheet. Replace **Code.gs** with the version in `apps-script/`. Add an **HTML** file named **Index** and paste `apps-script/Index.html` into it. Save both files.
 
-The site URL is https://emerald-cross.github.io/winter-break-planner/ . Any static host can also serve `public/` over HTTPS without a build step.
+For an existing installation, choose **Deploy → Manage deployments**, edit the current web app, select **New version**, and deploy. Share its existing `/exec` URL. The bare URL opens the planner, while `?action=state` serves the public JSON API. Prior responses stay in the same Sheet. Browser edit tokens are specific to each site's origin, so someone who answered on a different host should use their original site to edit that response.
 
 ## Google Apps Script backend
 
@@ -15,9 +15,9 @@ The deployed endpoint is configured in `public/api.js`. Its source is in `apps-s
 For a new deployment:
 
 1. Create a Google Sheet and open **Extensions → Apps Script**.
-2. Paste `apps-script/Code.gs`, save, and run `setup()` once. Authorize spreadsheet access.
+2. Add both Apps Script files as described above, save, and run `setup()` once. Authorize spreadsheet access.
 3. Deploy a **Web app**, executing as **Me**, with access for **Anyone**. Organizational policies may restrict this option.
-4. Put the deployment's `/exec` URL in `public/api.js`.
+4. Open the deployment URL to use the planner.
 
 Keep the spreadsheet private. `setup()` creates the Responses and Suggestions tabs and can be rerun without deleting data. User text is stored as JSON to prevent spreadsheet formulas. Contact details and individual responses are in the private Responses tab; the public state contains only first names, dates, aggregate counts, and shared options.
 
@@ -34,7 +34,7 @@ After editing Apps Script, update the deployment through **Deploy → Manage dep
 - Saving again in the same browser updates that person's existing response.
 - An unguessable token in localStorage identifies each browser; only its hash is stored in the Sheet. Clearing storage or switching browsers creates a new identity. Do not share the token.
 
-The frontend makes credential-free requests and sends POST JSON as `text/plain` to avoid CORS preflight. It follows Apps Script's ContentService redirects and checks the JSON `ok` field, including when HTTP status is 200. No success is reported from an opaque `no-cors` response.
+The Google-hosted page calls the backend with google.script.run. The optional standalone frontend in public/ makes credential-free requests and sends POST JSON as `text/plain` to avoid CORS preflight. It follows Apps Script's ContentService redirects and checks the JSON `ok` field, including when HTTP status is 200. No success is reported from an opaque `no-cors` response.
 
 This replaces the earlier SQLite backend. Existing SQLite responses are not migrated automatically. The Google Form is a content reference; this site does not submit to Google Forms.
 

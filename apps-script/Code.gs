@@ -7,7 +7,7 @@
  * POST {action:'response',token,...formFields} -> {saved:true}
  * POST {action:'suggestions',category,label} -> {label}
  * All replies: {ok:true,...result} or {ok:false,error:message}.
- * This backend requires a frontend adapter; it does not serve the site itself.
+ * Opening the deployment URL serves the planner from Index.html.
  */
 const DEFAULTS = {
   chat: ['WhatsApp', 'GroupMe', 'Instagram', 'Text'],
@@ -43,11 +43,25 @@ function setup() {
 }
 
 function doGet(e) {
+  if (!(e && e.parameter && e.parameter.action)) {
+    return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('Winter Break 2026 Trip')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
   return reply_(() => {
     const action = (e && e.parameter && e.parameter.action) || 'state';
     if (action !== 'state') throw new Error('Unknown read action.');
     return state_(database_());
   });
+}
+
+// The hosted page uses the same validation and persistence as HTTP clients.
+function plannerRequest(body) {
+  if (body && body.action === 'state') {
+    return JSON.stringify(state_(database_()));
+  }
+  const reply = doPost({postData: {contents: JSON.stringify(body)}});
+  return reply.getContent();
 }
 
 function doPost(e) {
