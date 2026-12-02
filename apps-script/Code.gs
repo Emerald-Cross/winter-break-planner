@@ -45,7 +45,7 @@ function setup() {
 function doGet(e) {
   if (!(e && e.parameter && e.parameter.action)) {
     return HtmlService.createHtmlOutputFromFile('Index')
-      .setTitle('Winter Break 2026 Trip')
+      .setTitle('dad lore trip winter break 2026')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
   return reply_(() => {
@@ -150,7 +150,7 @@ function state_(db) {
         ? r.chat === label : r[category].indexOf(label) !== -1).length;
     });
   });
-  return {options: options, people: responses.map(r => ({firstName: r.firstName, dates: r.dates})),
+  return {options: options, people: responses.map(r => ({firstName: r.firstName, dates: r.dates, maybeDates: r.maybeDates || []})),
     counts: counts, total: responses.length};
 }
 
@@ -205,6 +205,9 @@ function saveResponse_(db, body) {
     throw new Error('Choose available calendar dates.');
   }
   r.dates = Array.from(new Set(body.dates));
+  const maybe = body.maybeDates === undefined ? [] : body.maybeDates;
+  if (!Array.isArray(maybe) || maybe.some(d => !allowedDate_(d))) throw new Error('Choose valid maybe dates.');
+  r.maybeDates = Array.from(new Set(maybe)).filter(d => !r.dates.includes(d));
   ['activities', 'places', 'contributions'].forEach(category => {
     if (!Array.isArray(body[category]) || body[category].some(o => options[category].indexOf(o) === -1)) {
       throw new Error('Choose listed options for ' + category + '.');
